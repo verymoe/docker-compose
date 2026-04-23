@@ -1,0 +1,28 @@
+services:
+  derp:
+    image: sparanoid/derp:edge
+    container_name: derp
+    restart: always
+    init: true
+    ports:
+      - "3477:443"
+      - "3478:3478/udp"
+      # DERPPort 可以反代
+      # STUNPort 需要UDP
+    volumes:
+      - ./fullchain.pem:/app/certs/example.com.crt
+      - ./privkey.pem:/app/certs/example.com.key
+      # 请将example.com替换为你的域名，并确保fullchain.pem和privkey.pem文件存在于当前目录下，也可以填入1panel和bt的证书绝对路径
+
+      #- /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock
+      # 取消注释以挂载Tailscale的套接字文件，从而实现防偷，需要本机运行Tailscale并且下方启动参数加入 -verify-clients true
+    command: sh -c "
+      derper \
+        -hostname example.com \
+        -certdir /app/certs \
+        -certmode manual"
+
+    # 一些可选启动参数：
+    # -verify-clients true 启用客户端验证，防止DERP被偷，需要配合Tailscale使用，且需要挂载Tailscale的套接字文件
+    # -home blank 访问DERP返回空白界面，简单防止DERP服务被扫。
+    # -home https://xxx.com 访问DERP跳转指定URL
